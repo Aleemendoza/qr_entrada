@@ -4,6 +4,8 @@ import { SiteHeader } from "@/components/site-header";
 import { db } from "@/lib/db";
 import { formatDateTime, formatCurrency } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function EventLandingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const event = await db.event.findUnique({

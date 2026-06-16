@@ -8,6 +8,8 @@ import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminEventDetailPage({ params }: { params: Promise<{ eventId: string }> }) {
   const session = await requireSession([UserRole.SUPER_ADMIN, UserRole.ADMIN]);
   const { eventId } = await params;

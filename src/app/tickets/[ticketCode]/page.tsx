@@ -4,6 +4,8 @@ import { TicketCard } from "@/components/ticket-card";
 import { buildTicketQrDataUrl } from "@/lib/tickets";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export default async function TicketPage({ params }: { params: Promise<{ ticketCode: string }> }) {
   const { ticketCode } = await params;
   const ticket = await db.ticket.findUnique({

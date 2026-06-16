@@ -4,6 +4,8 @@ import { ValidatorConsole } from "@/components/validator-console";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export default async function ValidatorPage() {
   const session = await requireSession([UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.VALIDATOR]);
 

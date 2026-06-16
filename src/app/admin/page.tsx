@@ -5,6 +5,8 @@ import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime, formatCurrency } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboardPage() {
   const session = await requireSession([UserRole.SUPER_ADMIN, UserRole.ADMIN]);
 
