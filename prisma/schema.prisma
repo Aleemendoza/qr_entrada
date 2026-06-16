@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  VALIDATOR
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  CANCELLED
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  REFUNDED
+  EXPIRED
+}
+
+enum TicketStatus {
+  ACTIVE
+  USED
+  CANCELLED
+  REFUNDED
+}
+
+enum ValidationResult {
+  VALID
+  ALREADY_USED
+  INVALID
+  WRONG_EVENT
+  CANCELLED
+}
+
+model Organization {
+  id        String  @id @default(cuid())
+  name      String
+  slug      String  @unique
+  createdAt DateTime @default(now())
+
+  users  User[]
+  events Event[]
+}
+
+model User {
+  id             String   @id @default(cuid())
+  organizationId String?
+  name           String
+  email          String   @unique
+  passwordHash   String
+  role           UserRole
+  createdAt      DateTime @default(now())
+
+  organization        Organization?         @relation(fields: [organizationId], references: [id])
+  usedTickets         Ticket[]              @relation("TicketUsedBy")
+  validatorAssignments ValidatorAssignment[]
+  validations         Validation[]
+}
+
+model Event {
+  id             String      @id @default(cuid())
+  organizationId String
+  title          String
+  slug           String      @unique
+  description    String
+  venueName      String
+  venueAddress   String
+  startsAt       DateTime
+  endsAt         DateTime?
+  coverImageUrl  String?
+  status         EventStatus @default(DRAFT)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id])
+  ticketTypes  TicketType[]
+  orders       Order[]
+  tickets      Ticket[]
+  validations  Validation[]
+  assignments  ValidatorAssignment[]
+}
+
+model TicketType {
+  id           String   @id @default(cuid())
+  eventId      String
+  name         String
+  price        Int
+  stock        Int
+  salesStartAt DateTime?
+  salesEndAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  event      Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  tickets    Ticket[]
+}
+
+model Order {
+  id                       String      @id @default(cuid())
+  eventId                  String
+  buyerName                String
+  buyerEmail               String
+  buyerPhone               String
+  status                   OrderStatus @default(PENDING)
+  totalAmount              Int
+  mercadopagoPreferenceId  String?
+  mercadopagoPaymentId     String?
+  externalReference        String      @unique
+  expiresAt                DateTime
+  createdAt                DateTime    @default(now())
+  paidAt                   DateTime?
+
+  event  Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  items  OrderItem[]
+  tickets Ticket[]
+
+  @@index([eventId, status])
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  ticketTypeId String
+  quantity     Int
+  unitPrice    Int
+  subtotal     Int
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id])
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  orderId       String
+  eventId       String
+  ticketTypeId  String
+  ticketCode    String       @unique
+  qrToken       String       @unique
+  qrTokenHash   String       @unique
+  status        TicketStatus @default(ACTIVE)
+  usedAt        DateTime?
+  usedByUserId  String?
+  createdAt     DateTime     @default(now())
+
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  event      Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketType TicketType   @relation(fields: [ticketTypeId], references: [id])
+  usedBy     User?        @relation("TicketUsedBy", fields: [usedByUserId], references: [id])
+  validations Validation[]
+
+  @@index([eventId, status])
+}
+
+model Validation {
+  id              String           @id @default(cuid())
+  ticketId        String?
+  eventId         String
+  validatorUserId String?
+  result          ValidationResult
+  deviceInfo      String?
+  createdAt       DateTime         @default(now())
+
+  ticket        Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  event         Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  validatorUser User?   @relation(fields: [validatorUserId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, createdAt])
+}
+
+model ValidatorAssignment {
+  id          String   @id @default(cuid())
+  userId      String
+  eventId     String
+  createdAt   DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+}
