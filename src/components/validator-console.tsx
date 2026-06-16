@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { extractTicketToken } from "@/lib/token";
 
 type EventOption = {
@@ -39,35 +39,38 @@ export function ValidatorConsole({
   const [scanMode, setScanMode] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  async function validateToken(rawValue: string) {
-    if (!eventId) {
-      setError("Selecciona un evento");
-      return;
-    }
+  const validateToken = useCallback(
+    async (rawValue: string) => {
+      if (!eventId) {
+        setError("Selecciona un evento");
+        return;
+      }
 
-    const parsedToken = extractTicketToken(rawValue);
-    setTicketToken(parsedToken);
+      const parsedToken = extractTicketToken(rawValue);
+      setTicketToken(parsedToken);
 
-    const response = await fetch("/api/validator/validate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        eventId,
-        ticketToken: parsedToken
-      })
-    });
+      const response = await fetch("/api/validator/validate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          eventId,
+          ticketToken: parsedToken
+        })
+      });
 
-    const payload = await response.json();
-    if (!response.ok) {
-      setError(payload.error ?? "No se pudo validar");
-      return;
-    }
+      const payload = await response.json();
+      if (!response.ok) {
+        setError(payload.error ?? "No se pudo validar");
+        return;
+      }
 
-    setError(null);
-    setResult(payload);
-  }
+      setError(null);
+      setResult(payload);
+    },
+    [eventId]
+  );
 
   useEffect(() => {
     if (!scanMode || !barcodeSupported || !videoRef.current) {
@@ -132,7 +135,7 @@ export function ValidatorConsole({
       }
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [barcodeSupported, scanMode, eventId]);
+  }, [barcodeSupported, scanMode, validateToken]);
 
   const tone =
     result?.status === "valid"
